@@ -1,26 +1,60 @@
-name: Android CI
+name: Build APK
 
 on:
   push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
     steps:
-    - uses: actions/checkout@v4
-    - name: set up JDK 11
-      uses: actions/setup-java@v4
-      with:
-        java-version: '11'
-        distribution: 'temurin'
-        cache: gradle
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    - name: Grant execute permission for gradlew
-      run: chmod +x gradlew
-    - name: Build with Gradle
-      run: ./gradlew build
+      - name: Unpack game files
+        run: unzip -o hamza-factory-escape.zip
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Prepare APK file
+        run: |
+          mkdir -p release
+          cp app/build/outputs/apk/debug/app-debug.apk release/HamzaFactoryEscape.apk
+          ls -lh release/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hamza-factory-escape-apk
+          path: release/HamzaFactoryEscape.apk
+          if-no-files-found: error
+
+      - name: Create or update Release v1.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: "هروب حمزة من المصنع 👻 v1.0"
+          body: |
+            ## هروب حمزة من المصنع 👻
+
+            حمّل ملف **HamzaFactoryEscape.apk** من الأسفل وثبّته على جوالك الأندرويد.
+
+            قاتل هاقي واقي وليلي والدمى الصغيرة، واهزم البروتوتايب العنكيوتي واهرب من المصنع! 🕷️⚔️
+          files: release/HamzaFactoryEscape.apk
+          fail_on_unmatched_files: true
