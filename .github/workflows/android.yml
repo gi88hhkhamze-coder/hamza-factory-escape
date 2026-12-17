@@ -16,8 +16,35 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Unpack game files
-        run: unzip -o "hamza-factory-escape (3).zip"
-     
+        run: |
+          # قاعدة اختيار ملف اللعبة: الملف الذي يبدأ اسمه بـ
+          # "hamza-factory-escape (" وينتهي بـ ".zip" وفيه أكبر رقم
+          # داخل القوسين (مقارنة رقمية: (10) أكبر من (3)).
+          # إن لم يوجد ملف بقوسين نرجع إلى hamza-factory-escape.zip
+          shopt -s nullglob
+          best=""
+          best_num=-1
+          for f in "hamza-factory-escape ("*").zip"; do
+            num="${f#hamza-factory-escape (}"
+            num="${num%).zip}"
+            case "$num" in
+              ''|*[!0-9]*) continue ;;
+            esac
+            if (( 10#$num > best_num )); then
+              best_num=$((10#$num))
+              best="$f"
+            fi
+          done
+          if [ -z "$best" ] && [ -f "hamza-factory-escape.zip" ]; then
+            best="hamza-factory-escape.zip"
+          fi
+          if [ -z "$best" ]; then
+            echo "::error::ما لقيت ملف لعبة مطابق: لازم ملف يبدأ بـ 'hamza-factory-escape (' وينتهي بـ '.zip' (مثل hamza-factory-escape (4).zip) أو ملف hamza-factory-escape.zip"
+            exit 1
+          fi
+          echo "📦 الملف المختار لفك الضغط: $best"
+          unzip -o "$best"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -49,12 +76,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0
-          name: "هروب حمزة من المصنع 👻 v1.0"
+          name: "هروب حمزة من المصنع 3D 👻 v6.0"
           body: |
             ## هروب حمزة من المصنع 👻
 
             حمّل ملف **HamzaFactoryEscape.apk** من الأسفل وثبّته على جوالك الأندرويد.
+            من v6.0 التحديث يثبّت فوق التطبيق الموجود بدون حذف 🔄
+            (أول مرة بس: احذف النسخة القديمة مرة أخيرة ثم ثبّت v6.0).
 
-            قاتل هاقي واقي وليلي والدمى الصغيرة، واهزم البروتوتايب العنكيوتي واهرب من المصنع! 🕷️⚔️
+            نسخة 3D تقدر تقلب جوالك أفقي زي روبلوكس 📱↔️ مع خريطة مفصلة وهيدبوكسات دقيقة 🎯 وبراميل متفجرة 💥 وكاميرا حرة ومتجر تطويرات 🛒: اصعد 5 طوابق واهزم 10 جولات والبروتوتايب العنكيوتي! 🕷️⚔️
           files: release/HamzaFactoryEscape.apk
           fail_on_unmatched_files: true
