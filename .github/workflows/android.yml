@@ -16,8 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Unpack game files
-        run: unzip -o hamza-factory-escape (1).zip
-
+        run: unzip -o "hamza-factory-escape (1).zip"
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
